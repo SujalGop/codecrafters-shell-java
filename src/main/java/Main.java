@@ -11,8 +11,9 @@ public class Main {
             String inp = sc.nextLine(); 
             if(inp == "exit"){
                 break;
+            }else{
+                System.out.println(inp +": command not found");
             }
-            System.out.println(inp +": command not found");
         }
 
         
