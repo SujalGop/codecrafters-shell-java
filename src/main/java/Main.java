@@ -16,9 +16,13 @@ public class Main {
             }else if (inp.startsWith("type ")) {
                 if(inp.substring(5).startsWith("echo ")){
                     System.out.println("echo is a shell builtin");
+                    
                 }
                 else if(inp.substring(5).startsWith("exit ")){
                     System.out.println("exit is a shell builtin");
+                }
+                else if(inp.substring(5).startsWith("type ")){
+                    System.out.println("type is a shell builtin");
                 }
             }
             else{
