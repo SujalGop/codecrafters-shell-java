@@ -11,7 +11,10 @@ public class Main {
             String inp = sc.nextLine(); 
             if(inp.equals("exit")){
                 break;
-            }else{
+            }else if(inp.startsWith("echo ")){
+                System.out.println(inp.substring(5));
+            }
+            else{
                 System.out.println(inp +": command not found");
             }
         }
