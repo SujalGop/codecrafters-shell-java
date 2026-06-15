@@ -13,10 +13,18 @@ public class Main {
                 break;
             }else if(inp.startsWith("echo ")){
                 System.out.println(inp.substring(5));
+            }else if (inp.startsWith("type ")) {
+                if(inp.substring(5).startsWith("echo ")){
+                    System.out.println("echo is a shell builtin");
+                }
+                else if(inp.substring(5).startsWith("exit ")){
+                    System.out.println("exit is a shell builtin");
+                }
             }
             else{
                 System.out.println(inp +": command not found");
             }
+            
         }
 
         
