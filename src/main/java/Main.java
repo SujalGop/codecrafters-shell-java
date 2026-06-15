@@ -1,4 +1,3 @@
-
 import java.util.Scanner;
 
 
@@ -6,10 +5,12 @@ public class Main {
     public static void main(String[] args) throws Exception {
         Scanner sc = new Scanner(System.in);
         // TODO: Uncomment the code below to pass the first stage
-        System.out.print("$ ");
-        String inp = sc.nextLine(); 
-
-        System.out.print(inp +": command not found");
+        
+        while(true){
+            System.out.print("$ ");
+            String inp = sc.nextLine(); 
+            System.out.print(inp +": command not found");
+        }
 
         sc.close();
         
