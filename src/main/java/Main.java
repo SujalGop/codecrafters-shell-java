@@ -36,6 +36,8 @@ public class Main {
                         System.out.println(target + ": not found");
                     }
                 }
+            }else if (command.equals("pwd")) {
+                System.out.println(System.getProperty("user.dir"));
             } 
             else {
                 String exePath = getExecutablePath(command);
