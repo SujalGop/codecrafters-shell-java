@@ -42,8 +42,6 @@ public class Main {
                 
                 if (exePath != null) {
                     try {
-                        parts[0] = exePath; 
-                        
                         ProcessBuilder pb = new ProcessBuilder(parts);
                         pb.inheritIO(); 
                         
