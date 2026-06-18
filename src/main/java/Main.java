@@ -26,7 +26,7 @@ public class Main {
             else if (command.equals("type")) {
                 String target = inp.substring(5).trim();
                 
-                if (target.equals("echo") || target.equals("exit") || target.equals("type")) {
+                if (target.equals("echo") || target.equals("exit") || target.equals("type") || target.equals("pwd"))  {
                     System.out.println(target + " is a shell builtin");
                 } else {
                     String exePath = getExecutablePath(target);
