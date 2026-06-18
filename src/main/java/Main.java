@@ -5,51 +5,70 @@ import java.nio.file.Paths;
 import java.util.Scanner;
 
 public class Main {
-
     public static void main(String[] args) throws Exception {
         Scanner sc = new Scanner(System.in);
-        // TODO: Uncomment the code below to pass the first stage
 
         while (true) {
             System.out.print("$ ");
             String inp = sc.nextLine();
+            if (inp.trim().isEmpty()) continue;
 
-            if (inp.equals("exit")) {
+            String[] parts = inp.split(" ");
+            String command = parts[0];
+
+            if (command.equals("exit")) {
                 break;
-            } else if (inp.startsWith("echo ")) {
+            } 
+            else if (command.equals("echo")) {
                 System.out.println(inp.substring(5));
-            } else if (inp.startsWith("type ")) {
-                String targetCommand = inp.substring(5).trim();
-
-                if (targetCommand.equals("echo") || targetCommand.equals("exit") || targetCommand.equals("type")) {
-                    System.out.println(targetCommand + " is a shell builtin");
+            } 
+            else if (command.equals("type")) {
+                String target = inp.substring(5).trim();
+                
+                if (target.equals("echo") || target.equals("exit") || target.equals("type")) {
+                    System.out.println(target + " is a shell builtin");
                 } else {
-                    String pathEnv = System.getenv("PATH");
-                    boolean found = false;
-
-                    if (pathEnv != null) {
-                        String[] directories = pathEnv.split(":");
-
-                        for (String dir : directories) {
-                            Path filePath = Paths.get(dir, targetCommand);
-
-                            if (Files.isRegularFile(filePath) && Files.isExecutable(filePath)) {
-                                System.out.println(targetCommand + " is " + filePath.toString());
-                                found = true;
-                                break;
-                            }
-                        }
-                    }
-
-                    if (!found) {
-                        System.out.println(targetCommand + ": not found");
+                    String exePath = getExecutablePath(target);
+                    if (exePath != null) {
+                        System.out.println(target + " is " + exePath);
+                    } else {
+                        System.out.println(target + ": not found");
                     }
                 }
-            } else {
-                System.out.println(inp + ": command not found");
+            } 
+            else {
+                String exePath = getExecutablePath(command);
+                
+                if (exePath != null) {
+                    try {
+                        parts[0] = exePath; 
+                        
+                        ProcessBuilder pb = new ProcessBuilder(parts);
+                        pb.inheritIO(); 
+                        
+                        Process process = pb.start();
+                        process.waitFor(); 
+                    } catch (IOException | InterruptedException e) {
+                        System.out.println("Error executing command: " + e.getMessage());
+                    }
+                } else {
+                    System.out.println(command + ": command not found");
+                }
             }
-
         }
+    }
 
+    private static String getExecutablePath(String command) {
+        String pathEnv = System.getenv("PATH");
+        if (pathEnv != null) {
+            String[] directories = pathEnv.split(":");
+            for (String dir : directories) {
+                Path filePath = Paths.get(dir, command);
+                if (Files.isRegularFile(filePath) && Files.isExecutable(filePath)) {
+                    return filePath.toString();
+                }
+            }
+        }
+        return null; 
     }
 }
