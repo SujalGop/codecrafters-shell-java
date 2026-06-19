@@ -40,10 +40,12 @@ public class Main {
                 System.out.println(System.getProperty("user.dir"));
             } else if (command.equals("cd")) {
                 String targetDir = inp.substring(3).trim();
-                Path path = Paths.get(targetDir);
 
-                if (Files.exists(path) && Files.isDirectory(path)) {
-                    System.setProperty("user.dir", path.toAbsolutePath().toString());
+                Path currentDir = Paths.get(System.getProperty("user.dir"));
+
+
+                if (Files.exists(resolvedPath) && Files.isDirectory(resolvedPath)) {
+                    System.setProperty("user.dir", resolvedPath.toAbsolutePath().toString());
                 } else {
                     System.out.println("cd: " + targetDir + ": No such file or directory");
                 }
