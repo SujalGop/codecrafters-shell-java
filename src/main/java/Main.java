@@ -7,6 +7,7 @@ import java.util.Scanner;
 public class Main {
     public static void main(String[] args) throws Exception {
         Scanner sc = new Scanner(System.in);
+        String currentDirectory = System.getProperty("user.dir");
 
         while (true) {
             System.out.print("$ ");
@@ -28,7 +29,7 @@ public class Main {
                 String target = parsedArgs.size() > 1 ? parsedArgs.get(1) : "";
             }
             else if (command.equals("pwd")) {
-                System.out.println(System.getProperty("user.dir"));
+                System.out.println(currentDirectory);
             }
             else if (command.equals("cd")) {
                 String targetDir = parsedArgs.size() > 1 ? parsedArgs.get(1) : "";
@@ -38,6 +39,14 @@ public class Main {
                     targetDir = targetDir.replaceFirst("~", System.getenv("HOME"));
                 }
                 
+                Path currentPath = Paths.get(currentDirectory);
+                Path resolvedPath = currentPath.resolve(targetDir).normalize();
+
+                if (Files.exists(resolvedPath) && Files.isDirectory(resolvedPath)) {
+                    currentDirectory = resolvedPath.toAbsolutePath().toString();
+                } else {
+                    System.out.println("cd: " + originalTarget + ": No such file or directory");
+                }
             }
             else {
                 String exePath = getExecutablePath(command);
@@ -45,9 +54,9 @@ public class Main {
                 if (exePath != null) {
                     try {
                         ProcessBuilder pb = new ProcessBuilder(parsedArgs);
-                        pb.directory(new java.io.File(System.getProperty("user.dir")));
-                        pb.inheritIO(); 
+                        pb.directory(new java.io.File(currentDirectory)); 
                         
+                        pb.inheritIO(); 
                         Process process = pb.start();
                         process.waitFor(); 
                     } catch (java.io.IOException | InterruptedException e) {
