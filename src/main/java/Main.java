@@ -18,29 +18,41 @@ public class Main {
             if (parsedArgs.isEmpty()) continue;
 
             String outputFile = null;
-            for (int i = 0; i < parsedArgs.size() - 1; i++) {
+            String errorFile = null;
+            for (int i = 0; i < parsedArgs.size() - 1; ) {
                 String arg = parsedArgs.get(i);
                 if (arg.equals(">") || arg.equals("1>")) {
                     outputFile = parsedArgs.get(i + 1);
-                    parsedArgs.remove(i + 1); 
-                    parsedArgs.remove(i);     
-                    break; 
+                    parsedArgs.remove(i + 1);
+                    parsedArgs.remove(i);
+                } else if (arg.equals("2>")) {
+                    errorFile = parsedArgs.get(i + 1);
+                    parsedArgs.remove(i + 1);
+                    parsedArgs.remove(i);
+                } else {
+                    i++; 
                 }
             }
 
             String command = parsedArgs.get(0);
 
-            java.io.PrintStream out = System.out;
+            java.io.PrintStream out = System.out; 
             if (outputFile != null) {
                 java.io.File file = new java.io.File(outputFile);
-                if (file.getParentFile() != null) {
-                    file.getParentFile().mkdirs(); 
-                }
+                if (file.getParentFile() != null) file.getParentFile().mkdirs(); 
                 out = new java.io.PrintStream(new java.io.FileOutputStream(file));
+            }
+            
+            java.io.PrintStream err = System.out; 
+            if (errorFile != null) {
+                java.io.File file = new java.io.File(errorFile);
+                if (file.getParentFile() != null) file.getParentFile().mkdirs(); 
+                err = new java.io.PrintStream(new java.io.FileOutputStream(file));
             }
 
             if (command.equals("exit")) {
                 if (out != System.out) out.close();
+                if (err != System.out) err.close();
                 break;
             } 
             else if (command.equals("echo")) {
@@ -63,7 +75,7 @@ public class Main {
                 if (Files.exists(resolvedPath) && Files.isDirectory(resolvedPath)) {
                     currentDirectory = resolvedPath.toAbsolutePath().toString();
                 } else {
-                    System.out.println("cd: " + originalTarget + ": No such file or directory");
+                    err.println("cd: " + originalTarget + ": No such file or directory");
                 }
             }
             else if (command.equals("type")) {
@@ -77,7 +89,7 @@ public class Main {
                     if (exePath != null) {
                         out.println(target + " is " + exePath);
                     } else {
-                        out.println(target + ": not found");
+                        err.println(target + ": not found");
                     }
                 }
             }
@@ -88,26 +100,32 @@ public class Main {
                         ProcessBuilder pb = new ProcessBuilder(parsedArgs);
                         pb.directory(new java.io.File(currentDirectory));
                         
+                        pb.redirectInput(ProcessBuilder.Redirect.INHERIT);
+                        
                         if (outputFile != null) {
                             pb.redirectOutput(new java.io.File(outputFile));
-                            pb.redirectError(ProcessBuilder.Redirect.INHERIT); 
                         } else {
-                            pb.inheritIO();
+                            pb.redirectOutput(ProcessBuilder.Redirect.INHERIT);
+                        }
+                        
+                        if (errorFile != null) {
+                            pb.redirectError(new java.io.File(errorFile));
+                        } else {
+                            pb.redirectError(ProcessBuilder.Redirect.INHERIT); 
                         }
                         
                         Process process = pb.start();
                         process.waitFor(); 
                     } catch (java.io.IOException | InterruptedException e) {
-                        System.out.println("Error executing command: " + e.getMessage());
+                        err.println("Error executing command: " + e.getMessage());
                     }
                 } else {
-                    System.out.println(command + ": command not found");
+                    err.println(command + ": command not found");
                 }
             }
 
-            if (out != System.out) {
-                out.close();
-            }
+            if (out != System.out) out.close();
+            if (err != System.out) err.close();
         }
     }
 
