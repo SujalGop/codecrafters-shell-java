@@ -43,6 +43,7 @@ public class Main {
 
                 Path currentDir = Paths.get(System.getProperty("user.dir"));
 
+                Path resolvedPath = currentDir.resolve(targetDir).normalize();
 
                 if (Files.exists(resolvedPath) && Files.isDirectory(resolvedPath)) {
                     System.setProperty("user.dir", resolvedPath.toAbsolutePath().toString());
