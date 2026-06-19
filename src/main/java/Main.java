@@ -101,21 +101,28 @@ public class Main {
         java.util.List<String> args = new java.util.ArrayList<>();
         StringBuilder currentArg = new StringBuilder();
         boolean inSingleQuotes = false;
+        boolean inDoubleQuotes = false; 
         boolean inWord = false; 
 
         for (int i = 0; i < input.length(); i++) {
             char c = input.charAt(i);
 
-            if (c == '\'') {
+            if (c == '\'' && !inDoubleQuotes) {
                 inSingleQuotes = !inSingleQuotes;
-                inWord = true; 
-            } else if (c == ' ' && !inSingleQuotes) {
+                inWord = true;
+            } 
+            else if (c == '"' && !inSingleQuotes) {
+                inDoubleQuotes = !inDoubleQuotes;
+                inWord = true;
+            } 
+            else if (c == ' ' && !inSingleQuotes && !inDoubleQuotes) {
                 if (inWord) {
                     args.add(currentArg.toString());
-                    currentArg.setLength(0);
+                    currentArg.setLength(0); 
                     inWord = false;
                 }
-            } else {
+            } 
+            else {
                 currentArg.append(c);
                 inWord = true;
             }
