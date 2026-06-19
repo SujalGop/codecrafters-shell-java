@@ -12,21 +12,21 @@ public class Main {
         while (true) {
             System.out.print("$ ");
             String inp = sc.nextLine();
-            if (inp.trim().isEmpty()) continue;
+            if (inp.trim().isEmpty())
+                continue;
 
             String[] parts = inp.split(" ");
             String command = parts[0];
 
             if (command.equals("exit")) {
                 break;
-            } 
-            else if (command.equals("echo")) {
+            } else if (command.equals("echo")) {
                 System.out.println(inp.substring(5));
-            } 
-            else if (command.equals("type")) {
+            } else if (command.equals("type")) {
                 String target = inp.substring(5).trim();
-                
-                if (target.equals("echo") || target.equals("exit") || target.equals("type") || target.equals("pwd"))  {
+
+                if (target.equals("echo") || target.equals("exit") || target.equals("type") || target.equals("pwd")
+                        || target.equals("cd")) {
                     System.out.println(target + " is a shell builtin");
                 } else {
                     String exePath = getExecutablePath(target);
@@ -36,19 +36,28 @@ public class Main {
                         System.out.println(target + ": not found");
                     }
                 }
-            }else if (command.equals("pwd")) {
+            } else if (command.equals("pwd")) {
                 System.out.println(System.getProperty("user.dir"));
-            } 
-            else {
+            } else if (command.equals("cd")) {
+                String targetDir = inp.substring(3).trim();
+                Path path = Paths.get(targetDir);
+
+                if (Files.exists(path) && Files.isDirectory(path)) {
+                    System.setProperty("user.dir", path.toAbsolutePath().toString());
+                } else {
+                    System.out.println("cd: " + targetDir + ": No such file or directory");
+                }
+            } else {
                 String exePath = getExecutablePath(command);
-                
+
                 if (exePath != null) {
                     try {
                         ProcessBuilder pb = new ProcessBuilder(parts);
-                        pb.inheritIO(); 
+                        pb.directory(new java.io.File(System.getProperty("user.dir")));
                         
+
                         Process process = pb.start();
-                        process.waitFor(); 
+                        process.waitFor();
                     } catch (IOException | InterruptedException e) {
                         System.out.println("Error executing command: " + e.getMessage());
                     }
@@ -70,6 +79,6 @@ public class Main {
                 }
             }
         }
-        return null; 
+        return null;
     }
 }
