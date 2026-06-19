@@ -102,7 +102,7 @@ public class Main {
         StringBuilder currentArg = new StringBuilder();
         boolean inSingleQuotes = false;
         boolean inDoubleQuotes = false;
-        boolean escapeNext = false; 
+        boolean escapeNext = false;
         boolean inWord = false; 
 
         for (int i = 0; i < input.length(); i++) {
@@ -113,8 +113,23 @@ public class Main {
                 escapeNext = false;
                 inWord = true;
             } 
-            else if (c == '\\' && !inSingleQuotes && !inDoubleQuotes) {
-                escapeNext = true;
+            else if (c == '\\' && !inSingleQuotes) {
+                if (inDoubleQuotes) {
+                    if (i + 1 < input.length()) {
+                        char nextC = input.charAt(i + 1);
+                        if (nextC == '\\' || nextC == '"' || nextC == '$' || nextC == '\n') {
+                            escapeNext = true; 
+                        } else {
+                            currentArg.append(c);
+                            inWord = true;
+                        }
+                    } else {
+                        currentArg.append(c);
+                        inWord = true;
+                    }
+                } else {
+                    escapeNext = true;
+                }
             } 
             else if (c == '\'' && !inDoubleQuotes) {
                 inSingleQuotes = !inSingleQuotes;
@@ -137,7 +152,6 @@ public class Main {
             }
         }
         
-        // Add the final argument
         if (inWord) {
             args.add(currentArg.toString());
         }
