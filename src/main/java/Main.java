@@ -8,6 +8,7 @@ public class Main {
     public static void main(String[] args) throws Exception {
         Scanner sc = new Scanner(System.in);
         String currentDirectory = System.getProperty("user.dir");
+        int jobCounter = 1;
 
         while (true) {
             System.out.print("$ ");
@@ -15,6 +16,13 @@ public class Main {
             if (inp.trim().isEmpty()) continue;
 
             java.util.List<String> parsedArgs = parseArguments(inp);
+            if (parsedArgs.isEmpty()) continue;
+
+            boolean runInBackground = false;
+            if (parsedArgs.get(parsedArgs.size() - 1).equals("&")) {
+                runInBackground = true;
+                parsedArgs.remove(parsedArgs.size() - 1);
+            }
             if (parsedArgs.isEmpty()) continue;
 
             String outputFile = null;
@@ -140,7 +148,14 @@ public class Main {
                         }
                         
                         Process process = pb.start();
-                        process.waitFor(); 
+                        
+                        if (runInBackground) {
+                            System.out.println("[" + jobCounter + "] " + process.pid());
+                            jobCounter++;
+                        } else {
+                            process.waitFor(); 
+                        }
+                        
                     } catch (java.io.IOException | InterruptedException e) {
                         err.println("Error executing command: " + e.getMessage());
                     }
