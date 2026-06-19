@@ -54,7 +54,7 @@ public class Main {
                     try {
                         ProcessBuilder pb = new ProcessBuilder(parts);
                         pb.directory(new java.io.File(System.getProperty("user.dir")));
-                        
+                        pb.inheritIO();
 
                         Process process = pb.start();
                         process.waitFor();
