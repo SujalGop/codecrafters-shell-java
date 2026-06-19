@@ -40,15 +40,18 @@ public class Main {
                 System.out.println(System.getProperty("user.dir"));
             } else if (command.equals("cd")) {
                 String targetDir = inp.substring(3).trim();
+                String originalTarget = targetDir;
+                if (targetDir.startsWith("~")) {
+                    targetDir = targetDir.replaceFirst("~", System.getenv("HOME"));
+                }
 
                 Path currentDir = Paths.get(System.getProperty("user.dir"));
-
                 Path resolvedPath = currentDir.resolve(targetDir).normalize();
 
                 if (Files.exists(resolvedPath) && Files.isDirectory(resolvedPath)) {
                     System.setProperty("user.dir", resolvedPath.toAbsolutePath().toString());
                 } else {
-                    System.out.println("cd: " + targetDir + ": No such file or directory");
+                    System.out.println("cd: " + originalTarget + ": No such file or directory");
                 }
             } else {
                 String exePath = getExecutablePath(command);
