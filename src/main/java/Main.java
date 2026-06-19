@@ -26,7 +26,21 @@ public class Main {
                 System.out.println(String.join(" ", parsedArgs.subList(1, parsedArgs.size())));
             } 
             else if (command.equals("type")) {
-                String target = parsedArgs.size() > 1 ? parsedArgs.get(1) : "";
+                if (parsedArgs.size() < 2) continue; 
+                
+                String target = parsedArgs.get(1);
+                
+                if (target.equals("echo") || target.equals("exit") || target.equals("type") || target.equals("pwd") || target.equals("cd")) {
+                    System.out.println(target + " is a shell builtin");
+                } 
+                else {
+                    String exePath = getExecutablePath(target);
+                    if (exePath != null) {
+                        System.out.println(target + " is " + exePath);
+                    } else {
+                        System.out.println(target + ": not found");
+                    }
+                }
             }
             else if (command.equals("pwd")) {
                 System.out.println(currentDirectory);
