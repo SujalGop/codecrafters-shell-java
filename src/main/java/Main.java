@@ -20,6 +20,7 @@ public class Main {
             String outputFile = null;
             String errorFile = null;
             boolean appendOutput = false; 
+            boolean appendError = false; 
             
             for (int i = 0; i < parsedArgs.size() - 1; ) {
                 String arg = parsedArgs.get(i);
@@ -35,6 +36,12 @@ public class Main {
                     parsedArgs.remove(i);
                 } else if (arg.equals("2>")) {
                     errorFile = parsedArgs.get(i + 1);
+                    appendError = false; 
+                    parsedArgs.remove(i + 1);
+                    parsedArgs.remove(i);
+                } else if (arg.equals("2>>")) {
+                    errorFile = parsedArgs.get(i + 1);
+                    appendError = true;
                     parsedArgs.remove(i + 1);
                     parsedArgs.remove(i);
                 } else {
@@ -55,7 +62,7 @@ public class Main {
             if (errorFile != null) {
                 java.io.File file = new java.io.File(errorFile);
                 if (file.getParentFile() != null) file.getParentFile().mkdirs(); 
-                err = new java.io.PrintStream(new java.io.FileOutputStream(file));
+                err = new java.io.PrintStream(new java.io.FileOutputStream(file, appendError));
             }
 
             if (command.equals("exit")) {
@@ -121,7 +128,11 @@ public class Main {
                         }
                         
                         if (errorFile != null) {
-                            pb.redirectError(new java.io.File(errorFile));
+                            if (appendError) {
+                                pb.redirectError(ProcessBuilder.Redirect.appendTo(new java.io.File(errorFile)));
+                            } else {
+                                pb.redirectError(new java.io.File(errorFile));
+                            }
                         } else {
                             pb.redirectError(ProcessBuilder.Redirect.INHERIT); 
                         }
