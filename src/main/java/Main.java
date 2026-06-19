@@ -101,13 +101,22 @@ public class Main {
         java.util.List<String> args = new java.util.ArrayList<>();
         StringBuilder currentArg = new StringBuilder();
         boolean inSingleQuotes = false;
-        boolean inDoubleQuotes = false; 
+        boolean inDoubleQuotes = false;
+        boolean escapeNext = false; 
         boolean inWord = false; 
 
         for (int i = 0; i < input.length(); i++) {
             char c = input.charAt(i);
 
-            if (c == '\'' && !inDoubleQuotes) {
+            if (escapeNext) {
+                currentArg.append(c);
+                escapeNext = false;
+                inWord = true;
+            } 
+            else if (c == '\\' && !inSingleQuotes && !inDoubleQuotes) {
+                escapeNext = true;
+            } 
+            else if (c == '\'' && !inDoubleQuotes) {
                 inSingleQuotes = !inSingleQuotes;
                 inWord = true;
             } 
@@ -128,6 +137,7 @@ public class Main {
             }
         }
         
+        // Add the final argument
         if (inWord) {
             args.add(currentArg.toString());
         }
