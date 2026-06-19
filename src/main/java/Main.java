@@ -19,10 +19,18 @@ public class Main {
 
             String outputFile = null;
             String errorFile = null;
+            boolean appendOutput = false; 
+            
             for (int i = 0; i < parsedArgs.size() - 1; ) {
                 String arg = parsedArgs.get(i);
                 if (arg.equals(">") || arg.equals("1>")) {
                     outputFile = parsedArgs.get(i + 1);
+                    appendOutput = false;
+                    parsedArgs.remove(i + 1);
+                    parsedArgs.remove(i);
+                } else if (arg.equals(">>") || arg.equals("1>>")) {
+                    outputFile = parsedArgs.get(i + 1);
+                    appendOutput = true;
                     parsedArgs.remove(i + 1);
                     parsedArgs.remove(i);
                 } else if (arg.equals("2>")) {
@@ -40,7 +48,7 @@ public class Main {
             if (outputFile != null) {
                 java.io.File file = new java.io.File(outputFile);
                 if (file.getParentFile() != null) file.getParentFile().mkdirs(); 
-                out = new java.io.PrintStream(new java.io.FileOutputStream(file));
+                out = new java.io.PrintStream(new java.io.FileOutputStream(file, appendOutput));
             }
             
             java.io.PrintStream err = System.out; 
@@ -103,7 +111,11 @@ public class Main {
                         pb.redirectInput(ProcessBuilder.Redirect.INHERIT);
                         
                         if (outputFile != null) {
-                            pb.redirectOutput(new java.io.File(outputFile));
+                            if (appendOutput) {
+                                pb.redirectOutput(ProcessBuilder.Redirect.appendTo(new java.io.File(outputFile)));
+                            } else {
+                                pb.redirectOutput(new java.io.File(outputFile));
+                            }
                         } else {
                             pb.redirectOutput(ProcessBuilder.Redirect.INHERIT);
                         }
