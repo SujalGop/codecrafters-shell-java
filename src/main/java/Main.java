@@ -1,5 +1,4 @@
 
-import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -12,59 +11,46 @@ public class Main {
         while (true) {
             System.out.print("$ ");
             String inp = sc.nextLine();
-            if (inp.trim().isEmpty())
-                continue;
+            if (inp.trim().isEmpty()) continue;
 
-            String[] parts = inp.split(" ");
-            String command = parts[0];
+            java.util.List<String> parsedArgs = parseArguments(inp);
+            if (parsedArgs.isEmpty()) continue;
+            
+            String command = parsedArgs.get(0);
 
             if (command.equals("exit")) {
                 break;
-            } else if (command.equals("echo")) {
-                System.out.println(inp.substring(5));
-            } else if (command.equals("type")) {
-                String target = inp.substring(5).trim();
-
-                if (target.equals("echo") || target.equals("exit") || target.equals("type") || target.equals("pwd")
-                        || target.equals("cd")) {
-                    System.out.println(target + " is a shell builtin");
-                } else {
-                    String exePath = getExecutablePath(target);
-                    if (exePath != null) {
-                        System.out.println(target + " is " + exePath);
-                    } else {
-                        System.out.println(target + ": not found");
-                    }
-                }
-            } else if (command.equals("pwd")) {
+            } 
+            else if (command.equals("echo")) {
+                System.out.println(String.join(" ", parsedArgs.subList(1, parsedArgs.size())));
+            } 
+            else if (command.equals("type")) {
+                String target = parsedArgs.size() > 1 ? parsedArgs.get(1) : "";
+            }
+            else if (command.equals("pwd")) {
                 System.out.println(System.getProperty("user.dir"));
-            } else if (command.equals("cd")) {
-                String targetDir = inp.substring(3).trim();
-                String originalTarget = targetDir;
+            }
+            else if (command.equals("cd")) {
+                String targetDir = parsedArgs.size() > 1 ? parsedArgs.get(1) : "";
+                String originalTarget = targetDir; 
+                
                 if (targetDir.startsWith("~")) {
                     targetDir = targetDir.replaceFirst("~", System.getenv("HOME"));
                 }
-
-                Path currentDir = Paths.get(System.getProperty("user.dir"));
-                Path resolvedPath = currentDir.resolve(targetDir).normalize();
-
-                if (Files.exists(resolvedPath) && Files.isDirectory(resolvedPath)) {
-                    System.setProperty("user.dir", resolvedPath.toAbsolutePath().toString());
-                } else {
-                    System.out.println("cd: " + originalTarget + ": No such file or directory");
-                }
-            } else {
+                
+            }
+            else {
                 String exePath = getExecutablePath(command);
-
+                
                 if (exePath != null) {
                     try {
-                        ProcessBuilder pb = new ProcessBuilder(parts);
+                        ProcessBuilder pb = new ProcessBuilder(parsedArgs);
                         pb.directory(new java.io.File(System.getProperty("user.dir")));
-                        pb.inheritIO();
-
+                        pb.inheritIO(); 
+                        
                         Process process = pb.start();
-                        process.waitFor();
-                    } catch (IOException | InterruptedException e) {
+                        process.waitFor(); 
+                    } catch (java.io.IOException | InterruptedException e) {
                         System.out.println("Error executing command: " + e.getMessage());
                     }
                 } else {
@@ -86,5 +72,36 @@ public class Main {
             }
         }
         return null;
+    }
+
+    private static java.util.List<String> parseArguments(String input) {
+        java.util.List<String> args = new java.util.ArrayList<>();
+        StringBuilder currentArg = new StringBuilder();
+        boolean inSingleQuotes = false;
+        boolean inWord = false; 
+
+        for (int i = 0; i < input.length(); i++) {
+            char c = input.charAt(i);
+
+            if (c == '\'') {
+                inSingleQuotes = !inSingleQuotes;
+                inWord = true; 
+            } else if (c == ' ' && !inSingleQuotes) {
+                if (inWord) {
+                    args.add(currentArg.toString());
+                    currentArg.setLength(0);
+                    inWord = false;
+                }
+            } else {
+                currentArg.append(c);
+                inWord = true;
+            }
+        }
+        
+        if (inWord) {
+            args.add(currentArg.toString());
+        }
+        
+        return args;
     }
 }
