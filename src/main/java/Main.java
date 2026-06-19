@@ -103,6 +103,7 @@ public class Main {
                 }
             }else if (command.equals("jobs")) {
                 int totalJobs = backgroundJobs.size();
+                java.util.List<Job> jobsToReap = new java.util.ArrayList<>();
                 
                 for (int i = 0; i < totalJobs; i++) {
                     Job job = backgroundJobs.get(i);
@@ -114,8 +115,23 @@ public class Main {
                         marker = '-'; 
                     }
                     
-                    out.printf("[%d]%c  %-24s%s\n", job.id, marker, "Running", job.command);
+                    if (job.process.isAlive()) {
+                        out.printf("[%d]%c  %-24s%s\n", job.id, marker, "Running", job.command);
+                    } else {
+                        String cleanCommand = job.command;
+                        if (cleanCommand.endsWith(" &")) {
+                            cleanCommand = cleanCommand.substring(0, cleanCommand.length() - 2);
+                        } else if (cleanCommand.endsWith("&")) {
+                            cleanCommand = cleanCommand.substring(0, cleanCommand.length() - 1);
+                        }
+                        
+                        out.printf("[%d]%c  %-24s%s\n", job.id, marker, "Done", cleanCommand);
+                        
+                        jobsToReap.add(job);
+                    }
                 }
+                
+                backgroundJobs.removeAll(jobsToReap);
             }
             else if (command.equals("type")) {
                 if (parsedArgs.size() < 2) continue; 
