@@ -12,6 +12,32 @@ public class Main {
         java.util.List<Job> backgroundJobs = new java.util.ArrayList<>();
 
         while (true) {
+            int currentTotalJobs = backgroundJobs.size();
+            java.util.List<Job> jobsToReap = new java.util.ArrayList<>();
+            
+            for (int i = 0; i < currentTotalJobs; i++) {
+                Job job = backgroundJobs.get(i);
+                
+                if (!job.process.isAlive()) {
+                    char marker = ' '; 
+                    if (i == currentTotalJobs - 1) {
+                        marker = '+'; 
+                    } else if (i == currentTotalJobs - 2) {
+                        marker = '-'; 
+                    }
+                    
+                    String cleanCommand = job.command;
+                    if (cleanCommand.endsWith(" &")) {
+                        cleanCommand = cleanCommand.substring(0, cleanCommand.length() - 2);
+                    } else if (cleanCommand.endsWith("&")) {
+                        cleanCommand = cleanCommand.substring(0, cleanCommand.length() - 1);
+                    }
+                    
+                    System.out.printf("[%d]%c  %-24s%s\n", job.id, marker, "Done", cleanCommand);
+                    jobsToReap.add(job);
+                }
+            }
+            backgroundJobs.removeAll(jobsToReap);
             System.out.print("$ ");
             String inp = sc.nextLine();
             if (inp.trim().isEmpty()) continue;
