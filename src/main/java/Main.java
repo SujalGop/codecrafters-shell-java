@@ -9,6 +9,7 @@ public class Main {
         Scanner sc = new Scanner(System.in);
         String currentDirectory = System.getProperty("user.dir");
         int jobCounter = 1;
+        java.util.List<Job> backgroundJobs = new java.util.ArrayList<>();
 
         while (true) {
             System.out.print("$ ");
@@ -101,7 +102,9 @@ public class Main {
                     err.println("cd: " + originalTarget + ": No such file or directory");
                 }
             }else if (command.equals("jobs")) {
-                
+                for (Job job : backgroundJobs) {
+                    out.printf("[%d]+  %-24s%s\n", job.id, "Running", job.command);
+                }
             }
             else if (command.equals("type")) {
                 if (parsedArgs.size() < 2) continue; 
@@ -151,8 +154,10 @@ public class Main {
                         
                         if (runInBackground) {
                             System.out.println("[" + jobCounter + "] " + process.pid());
+                            backgroundJobs.add(new Job(jobCounter, process.pid(), inp.trim(), process));
                             jobCounter++;
-                        } else {
+                        }  
+                        else {
                             process.waitFor(); 
                         }
                         
@@ -243,5 +248,18 @@ public class Main {
         }
         
         return args;
+    }
+    static class Job {
+        int id;
+        long pid;
+        String command;
+        Process process;
+
+        Job(int id, long pid, String command, Process process) {
+            this.id = id;
+            this.pid = pid;
+            this.command = command;
+            this.process = process;
+        }
     }
 }
