@@ -16,34 +16,38 @@ public class Main {
 
             java.util.List<String> parsedArgs = parseArguments(inp);
             if (parsedArgs.isEmpty()) continue;
-            
+
+            String outputFile = null;
+            for (int i = 0; i < parsedArgs.size() - 1; i++) {
+                String arg = parsedArgs.get(i);
+                if (arg.equals(">") || arg.equals("1>")) {
+                    outputFile = parsedArgs.get(i + 1);
+                    parsedArgs.remove(i + 1); 
+                    parsedArgs.remove(i);     
+                    break; 
+                }
+            }
+
             String command = parsedArgs.get(0);
 
+            java.io.PrintStream out = System.out;
+            if (outputFile != null) {
+                java.io.File file = new java.io.File(outputFile);
+                if (file.getParentFile() != null) {
+                    file.getParentFile().mkdirs(); 
+                }
+                out = new java.io.PrintStream(new java.io.FileOutputStream(file));
+            }
+
             if (command.equals("exit")) {
+                if (out != System.out) out.close();
                 break;
             } 
             else if (command.equals("echo")) {
-                System.out.println(String.join(" ", parsedArgs.subList(1, parsedArgs.size())));
+                out.println(String.join(" ", parsedArgs.subList(1, parsedArgs.size())));
             } 
-            else if (command.equals("type")) {
-                if (parsedArgs.size() < 2) continue; 
-                
-                String target = parsedArgs.get(1);
-                
-                if (target.equals("echo") || target.equals("exit") || target.equals("type") || target.equals("pwd") || target.equals("cd")) {
-                    System.out.println(target + " is a shell builtin");
-                } 
-                else {
-                    String exePath = getExecutablePath(target);
-                    if (exePath != null) {
-                        System.out.println(target + " is " + exePath);
-                    } else {
-                        System.out.println(target + ": not found");
-                    }
-                }
-            }
             else if (command.equals("pwd")) {
-                System.out.println(currentDirectory);
+                out.println(currentDirectory);
             }
             else if (command.equals("cd")) {
                 String targetDir = parsedArgs.size() > 1 ? parsedArgs.get(1) : "";
@@ -62,15 +66,35 @@ public class Main {
                     System.out.println("cd: " + originalTarget + ": No such file or directory");
                 }
             }
+            else if (command.equals("type")) {
+                if (parsedArgs.size() < 2) continue; 
+                String target = parsedArgs.get(1);
+                
+                if (target.equals("echo") || target.equals("exit") || target.equals("type") || target.equals("pwd") || target.equals("cd")) {
+                    out.println(target + " is a shell builtin");
+                } else {
+                    String exePath = getExecutablePath(target);
+                    if (exePath != null) {
+                        out.println(target + " is " + exePath);
+                    } else {
+                        out.println(target + ": not found");
+                    }
+                }
+            }
             else {
                 String exePath = getExecutablePath(command);
-                
                 if (exePath != null) {
                     try {
                         ProcessBuilder pb = new ProcessBuilder(parsedArgs);
-                        pb.directory(new java.io.File(currentDirectory)); 
+                        pb.directory(new java.io.File(currentDirectory));
                         
-                        pb.inheritIO(); 
+                        if (outputFile != null) {
+                            pb.redirectOutput(new java.io.File(outputFile));
+                            pb.redirectError(ProcessBuilder.Redirect.INHERIT); 
+                        } else {
+                            pb.inheritIO();
+                        }
+                        
                         Process process = pb.start();
                         process.waitFor(); 
                     } catch (java.io.IOException | InterruptedException e) {
@@ -79,6 +103,10 @@ public class Main {
                 } else {
                     System.out.println(command + ": command not found");
                 }
+            }
+
+            if (out != System.out) {
+                out.close();
             }
         }
     }
