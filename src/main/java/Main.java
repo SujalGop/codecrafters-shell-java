@@ -102,8 +102,19 @@ public class Main {
                     err.println("cd: " + originalTarget + ": No such file or directory");
                 }
             }else if (command.equals("jobs")) {
-                for (Job job : backgroundJobs) {
-                    out.printf("[%d]+  %-24s%s\n", job.id, "Running", job.command);
+                int totalJobs = backgroundJobs.size();
+                
+                for (int i = 0; i < totalJobs; i++) {
+                    Job job = backgroundJobs.get(i);
+                    char marker = ' '; 
+                    
+                    if (i == totalJobs - 1) {
+                        marker = '+'; 
+                    } else if (i == totalJobs - 2) {
+                        marker = '-'; 
+                    }
+                    
+                    out.printf("[%d]%c  %-24s%s\n", job.id, marker, "Running", job.command);
                 }
             }
             else if (command.equals("type")) {
