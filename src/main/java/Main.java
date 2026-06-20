@@ -17,7 +17,7 @@ public class Main {
             for (int i = 0; i < currentTotalJobs; i++) {
                 Job job = backgroundJobs.get(i);
 
-                if (!job.process.isAlive()) {
+                if (!isJobRunning(job.process)) {
                     char marker = ' ';
                     if (i == currentTotalJobs - 1) {
                         marker = '+';
@@ -147,7 +147,7 @@ public class Main {
                         marker = '-';
                     }
 
-                    if (job.process.isAlive()) {
+                    if (isJobRunning(job.process)) {
                         out.printf("[%d]%c  %-24s%s\n", job.id, marker, "Running", job.command);
                     } else {
                         String cleanCommand = job.command;
@@ -392,6 +392,13 @@ public class Main {
             this.pid = pid;
             this.command = command;
             this.process = process;
+        }
+    }
+    private static boolean isJobRunning(Process process) {
+        try {
+            return !process.waitFor(50, java.util.concurrent.TimeUnit.MILLISECONDS);
+        } catch (InterruptedException e) {
+            return process.isAlive();
         }
     }
 }
