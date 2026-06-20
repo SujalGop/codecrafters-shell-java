@@ -101,7 +101,7 @@ public class Main {
                 err = new java.io.PrintStream(new java.io.FileOutputStream(file, appendError));
             }
 
-            //if (parsedArgs.contains("|")) {
+            if (parsedArgs.contains("|")) {
                 java.util.List<java.util.List<String>> pipelineStages = new java.util.ArrayList<>();
                 java.util.List<String> currentStage = new java.util.ArrayList<>();
                 for (String arg : parsedArgs) {
