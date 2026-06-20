@@ -39,6 +39,9 @@ public class Main {
             }
             backgroundJobs.removeAll(jobsToReap);
             System.out.print("$ ");
+            if (!sc.hasNextLine()) {
+                break;
+            }
             String inp = sc.nextLine();
             if (inp.trim().isEmpty()) continue;
 
@@ -129,7 +132,7 @@ public class Main {
                 }
             }else if (command.equals("jobs")) {
                 int totalJobs = backgroundJobs.size();
-                java.util.List<Job> jobsToReap = new java.util.ArrayList<>();
+                java.util.List<Job> jobsToRemove = new java.util.ArrayList<>();
                 
                 for (int i = 0; i < totalJobs; i++) {
                     Job job = backgroundJobs.get(i);
@@ -153,11 +156,11 @@ public class Main {
                         
                         out.printf("[%d]%c  %-24s%s\n", job.id, marker, "Done", cleanCommand);
                         
-                        jobsToReap.add(job);
+                        jobsToRemove.add(job);
                     }
                 }
                 
-                backgroundJobs.removeAll(jobsToReap);
+                backgroundJobs.removeAll(jobsToRemove);
             }
             else if (command.equals("type")) {
                 if (parsedArgs.size() < 2) continue; 
