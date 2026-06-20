@@ -8,7 +8,6 @@ public class Main {
     public static void main(String[] args) throws Exception {
         Scanner sc = new Scanner(System.in);
         String currentDirectory = System.getProperty("user.dir");
-        int jobCounter = 1;
         java.util.List<Job> backgroundJobs = new java.util.ArrayList<>();
 
         while (true) {
@@ -208,10 +207,21 @@ public class Main {
                         
                         Process process = pb.start();
                         
-                        if (runInBackground) {
-                            System.out.println("[" + jobCounter + "] " + process.pid());
-                            backgroundJobs.add(new Job(jobCounter, process.pid(), inp.trim(), process));
-                            jobCounter++;
+                       // if (runInBackground) {
+                            int nextJobId = 1;
+                            if (!backgroundJobs.isEmpty()) {
+                                int maxId = 0;
+                                for (Job j : backgroundJobs) {
+                                    if (j.id > maxId) {
+                                        maxId = j.id;
+                                    }
+                                }
+                                nextJobId = maxId + 1;
+                            }
+                            
+                            // 2. Print and store the new job using the calculated ID
+                            System.out.println("[" + nextJobId + "] " + process.pid());
+                            backgroundJobs.add(new Job(nextJobId, process.pid(), inp.trim(), process));
                         }  
                         else {
                             process.waitFor(); 
