@@ -181,60 +181,125 @@ public class Main {
                     }
                 }
             } else {
-                String exePath = getExecutablePath(command);
-                if (exePath != null) {
-                    try {
-                        ProcessBuilder pb = new ProcessBuilder(parsedArgs);
-                        pb.directory(new java.io.File(currentDirectory));
+                int pipeIndex = parsedArgs.indexOf("|");
 
-                        pb.redirectInput(ProcessBuilder.Redirect.INHERIT);
+                if (pipeIndex != -1) {
+                    java.util.List<String> leftArgs = parsedArgs.subList(0, pipeIndex);
+                    java.util.List<String> rightArgs = parsedArgs.subList(pipeIndex + 1, parsedArgs.size());
 
-                        if (outputFile != null) {
-                            if (appendOutput) {
-                                pb.redirectOutput(ProcessBuilder.Redirect.appendTo(new java.io.File(outputFile)));
-                            } else {
-                                pb.redirectOutput(new java.io.File(outputFile));
-                            }
-                        } else {
-                            pb.redirectOutput(ProcessBuilder.Redirect.INHERIT);
-                        }
+                    String exePath1 = getExecutablePath(leftArgs.get(0));
+                    String exePath2 = getExecutablePath(rightArgs.get(0));
 
-                        if (errorFile != null) {
-                            if (appendError) {
-                                pb.redirectError(ProcessBuilder.Redirect.appendTo(new java.io.File(errorFile)));
-                            } else {
-                                pb.redirectError(new java.io.File(errorFile));
-                            }
-                        } else {
-                            pb.redirectError(ProcessBuilder.Redirect.INHERIT);
-                        }
+                    if (exePath1 != null && exePath2 != null) {
+                        try {
+                            ProcessBuilder pb1 = new ProcessBuilder(leftArgs);
+                            pb1.directory(new java.io.File(currentDirectory));
+                            pb1.redirectInput(ProcessBuilder.Redirect.INHERIT); 
+                            pb1.redirectError(ProcessBuilder.Redirect.INHERIT);
 
-                        Process process = pb.start();
-
-                        if (runInBackground) {
-                            int nextJobId = 1;
-                            if (!backgroundJobs.isEmpty()) {
-                                int maxId = 0;
-                                for (Job j : backgroundJobs) {
-                                    if (j.id > maxId) {
-                                        maxId = j.id;
-                                    }
+                            ProcessBuilder pb2 = new ProcessBuilder(rightArgs);
+                            pb2.directory(new java.io.File(currentDirectory));
+                            
+                            if (outputFile != null) {
+                                if (appendOutput) {
+                                    pb2.redirectOutput(ProcessBuilder.Redirect.appendTo(new java.io.File(outputFile)));
+                                } else {
+                                    pb2.redirectOutput(new java.io.File(outputFile));
                                 }
-                                nextJobId = maxId + 1;
+                            } else {
+                                pb2.redirectOutput(ProcessBuilder.Redirect.INHERIT);
+                            }
+                            
+                            if (errorFile != null) {
+                                if (appendError) {
+                                    pb2.redirectError(ProcessBuilder.Redirect.appendTo(new java.io.File(errorFile)));
+                                } else {
+                                    pb2.redirectError(new java.io.File(errorFile));
+                                }
+                            } else {
+                                pb2.redirectError(ProcessBuilder.Redirect.INHERIT); 
                             }
 
-                            // 2. Print and store the new job using the calculated ID
-                            System.out.println("[" + nextJobId + "] " + process.pid());
-                            backgroundJobs.add(new Job(nextJobId, process.pid(), inp.trim(), process));
-                        } else {
-                            process.waitFor();
-                        }
+                            java.util.List<Process> processes = ProcessBuilder.startPipeline(java.util.Arrays.asList(pb1, pb2));
+                            Process lastProcess = processes.get(processes.size() - 1);
 
-                    } catch (java.io.IOException | InterruptedException e) {
-                        err.println("Error executing command: " + e.getMessage());
+                            if (runInBackground) {
+                                int nextJobId = 1;
+                                if (!backgroundJobs.isEmpty()) {
+                                    int maxId = 0;
+                                    for (Job j : backgroundJobs) {
+                                        if (j.id > maxId) maxId = j.id;
+                                    }
+                                    nextJobId = maxId + 1;
+                                }
+                                System.out.println("[" + nextJobId + "] " + lastProcess.pid());
+                                backgroundJobs.add(new Job(nextJobId, lastProcess.pid(), inp.trim(), lastProcess));
+                            } else {
+                                lastProcess.waitFor(); 
+                            }
+                        } catch (java.io.IOException | InterruptedException e) {
+                            err.println("Error executing pipeline: " + e.getMessage());
+                        }
+                    } else {
+                        if (exePath1 == null) err.println(leftArgs.get(0) + ": command not found");
+                        if (exePath2 == null) err.println(rightArgs.get(0) + ": command not found");
                     }
-                } else {
-                    err.println(command + ": command not found");
+                } 
+                else {
+                    String exePath = getExecutablePath(command);
+                    if (exePath != null) {
+                        try {
+                            ProcessBuilder pb = new ProcessBuilder(parsedArgs);
+                            pb.directory(new java.io.File(currentDirectory));
+                            
+                            pb.redirectInput(ProcessBuilder.Redirect.INHERIT);
+                            
+                            if (outputFile != null) {
+                                if (appendOutput) {
+                                    pb.redirectOutput(ProcessBuilder.Redirect.appendTo(new java.io.File(outputFile)));
+                                } else {
+                                    pb.redirectOutput(new java.io.File(outputFile));
+                                }
+                            } else {
+                                pb.redirectOutput(ProcessBuilder.Redirect.INHERIT);
+                            }
+                            
+                            if (errorFile != null) {
+                                if (appendError) {
+                                    pb.redirectError(ProcessBuilder.Redirect.appendTo(new java.io.File(errorFile)));
+                                } else {
+                                    pb.redirectError(new java.io.File(errorFile));
+                                }
+                            } else {
+                                pb.redirectError(ProcessBuilder.Redirect.INHERIT); 
+                            }
+                            
+                            Process process = pb.start();
+                            
+                            if (runInBackground) {
+                                int nextJobId = 1;
+                                if (!backgroundJobs.isEmpty()) {
+                                    int maxId = 0;
+                                    for (Job j : backgroundJobs) {
+                                        if (j.id > maxId) {
+                                            maxId = j.id;
+                                        }
+                                    }
+                                    nextJobId = maxId + 1;
+                                }
+                                System.out.println("[" + nextJobId + "] " + process.pid());
+                                backgroundJobs.add(new Job(nextJobId, process.pid(), inp.trim(), process));
+                            }  
+                            else {
+                                process.waitFor(); 
+                            }
+                            
+                        } catch (java.io.IOException | InterruptedException e) {
+                            err.println("Error executing command: " + e.getMessage());
+                        }
+                    } else {
+                        err.println(command + ": command not found");
+                    }
                 }
             }
 
