@@ -110,48 +110,105 @@ public class Main {
                 String leftCmd = leftArgs.get(0);
                 String rightCmd = rightArgs.get(0);
 
-                java.io.ByteArrayOutputStream pipeBuffer = new java.io.ByteArrayOutputStream();
+                if (!isBuiltin(leftCmd) && !isBuiltin(rightCmd)) {
+                    String exePath1 = getExecutablePath(leftCmd);
+                    String exePath2 = getExecutablePath(rightCmd);
 
-                try {
-                    if (isBuiltin(leftCmd)) {
-                        executeBuiltin(leftArgs, new java.io.PrintStream(pipeBuffer), err);
-                    } else {
-                        String exe = getExecutablePath(leftCmd);
-                        if (exe != null) {
-                            leftArgs.set(0, exe);
-                            Process p1 = new ProcessBuilder(leftArgs).directory(new java.io.File(currentDirectory))
-                                    .redirectError(ProcessBuilder.Redirect.INHERIT).start();
-                            p1.getInputStream().transferTo(pipeBuffer);
-                            p1.waitFor();
-                        } else {
-                            err.println(leftCmd + ": command not found");
-                        }
-                    }
+                    if (exePath1 != null && exePath2 != null) {
+                        try {
+                            leftArgs.set(0, exePath1);
+                            rightArgs.set(0, exePath2);
 
-                    java.io.ByteArrayInputStream pipeInput = new java.io.ByteArrayInputStream(pipeBuffer.toByteArray());
-                    
-                    if (isBuiltin(rightCmd)) {
-                        executeBuiltin(rightArgs, out, err);
-                    } else {
-                        String exe = getExecutablePath(rightCmd);
-                        if (exe != null) {
-                            rightArgs.set(0, exe);
-                            Process p2 = new ProcessBuilder(rightArgs).directory(new java.io.File(currentDirectory))
-                                    .redirectError(ProcessBuilder.Redirect.INHERIT).start();
+                            ProcessBuilder pb1 = new ProcessBuilder(leftArgs);
+                            pb1.directory(new java.io.File(currentDirectory));
+                            pb1.redirectInput(ProcessBuilder.Redirect.INHERIT); 
+                            pb1.redirectError(ProcessBuilder.Redirect.INHERIT);
+
+                            ProcessBuilder pb2 = new ProcessBuilder(rightArgs);
+                            pb2.directory(new java.io.File(currentDirectory));
                             
-                            pipeInput.transferTo(p2.getOutputStream());
-                            p2.getOutputStream().close(); 
+                            if (outputFile != null) {
+                                if (appendOutput) pb2.redirectOutput(ProcessBuilder.Redirect.appendTo(new java.io.File(outputFile)));
+                                else pb2.redirectOutput(new java.io.File(outputFile));
+                            } else {
+                                pb2.redirectOutput(ProcessBuilder.Redirect.INHERIT);
+                            }
                             
-                            p2.getInputStream().transferTo(out);
-                            p2.waitFor();
-                        } else {
-                            err.println(rightCmd + ": command not found");
+                            if (errorFile != null) {
+                                if (appendError) pb2.redirectError(ProcessBuilder.Redirect.appendTo(new java.io.File(errorFile)));
+                                else pb2.redirectError(new java.io.File(errorFile));
+                            } else {
+                                pb2.redirectError(ProcessBuilder.Redirect.INHERIT); 
+                            }
+
+                            java.util.List<Process> processes = ProcessBuilder.startPipeline(java.util.Arrays.asList(pb1, pb2));
+                            Process lastProcess = processes.get(processes.size() - 1);
+
+                            if (runInBackground) {
+                                int nextJobId = 1;
+                                if (!backgroundJobs.isEmpty()) {
+                                    int maxId = 0;
+                                    for (Job j : backgroundJobs) {
+                                        if (j.id > maxId) maxId = j.id;
+                                    }
+                                    nextJobId = maxId + 1;
+                                }
+                                System.out.println("[" + nextJobId + "] " + lastProcess.pid());
+                                backgroundJobs.add(new Job(nextJobId, lastProcess.pid(), inp.trim(), lastProcess));
+                            } else {
+                                lastProcess.waitFor(); 
+                            }
+                        } catch (Exception e) {
+                            err.println("Pipeline error: " + e.getMessage());
                         }
+                    } else {
+                        if (exePath1 == null) err.println(leftCmd + ": command not found");
+                        if (exePath2 == null) err.println(rightCmd + ": command not found");
                     }
-                } catch (Exception e) {
-                    err.println("Pipeline error: " + e.getMessage());
+                } else {
+                    java.io.ByteArrayOutputStream pipeBuffer = new java.io.ByteArrayOutputStream();
+
+                    try {
+                        if (isBuiltin(leftCmd)) {
+                            executeBuiltin(leftArgs, new java.io.PrintStream(pipeBuffer), err);
+                        } else {
+                            String exe = getExecutablePath(leftCmd);
+                            if (exe != null) {
+                                leftArgs.set(0, exe);
+                                Process p1 = new ProcessBuilder(leftArgs).directory(new java.io.File(currentDirectory))
+                                        .redirectError(ProcessBuilder.Redirect.INHERIT).start();
+                                p1.getInputStream().transferTo(pipeBuffer);
+                                p1.waitFor();
+                            } else {
+                                err.println(leftCmd + ": command not found");
+                            }
+                        }
+
+                        java.io.ByteArrayInputStream pipeInput = new java.io.ByteArrayInputStream(pipeBuffer.toByteArray());
+                        
+                        if (isBuiltin(rightCmd)) {
+                            executeBuiltin(rightArgs, out, err);
+                        } else {
+                            String exe = getExecutablePath(rightCmd);
+                            if (exe != null) {
+                                rightArgs.set(0, exe);
+                                Process p2 = new ProcessBuilder(rightArgs).directory(new java.io.File(currentDirectory))
+                                        .redirectError(ProcessBuilder.Redirect.INHERIT).start();
+                                
+                                pipeInput.transferTo(p2.getOutputStream());
+                                p2.getOutputStream().close(); 
+                                
+                                p2.getInputStream().transferTo(out);
+                                p2.waitFor();
+                            } else {
+                                err.println(rightCmd + ": command not found");
+                            }
+                        }
+                    } catch (Exception e) {
+                        err.println("Pipeline error: " + e.getMessage());
+                    }
                 }
-            } 
+            }
             else if (isBuiltin(command)) {
                 executeBuiltin(parsedArgs, out, err);
             } 
